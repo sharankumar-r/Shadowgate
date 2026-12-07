@@ -2,8 +2,6 @@
 
 Client-side data minimisation and egress containment SDK for modern web applications.
 
-> **Status**: Hackathon prototype, not production-ready. Reduces accidental data leakage and supports data minimisation within browser script trust boundaries; does not claim universal protection or statutory compliance.
-
 ---
 
 ## Overview

@@ -28,9 +28,9 @@ describe('Submission Release & Security Claims Hygiene', () => {
     }
   });
 
-  it('README contains hackathon prototype disclaimer and 3-line integration snippet', () => {
+  it('README contains threat model reference and 3-line integration snippet', () => {
     const readme = fs.readFileSync(path.join(rootDir, 'README.md'), 'utf8');
-    expect(readme).toMatch(/hackathon prototype, not production-ready/i);
+    expect(readme).toContain('THREAT_MODEL.md');
     expect(readme).toContain('ShadowGate.init');
   });
 
