@@ -51,6 +51,14 @@ export function LiveEgress({ params }: { params: URLSearchParams }) {
     for (const e of source) c[groupOf(e.action)]++;
     return c;
   }, [source]);
+  const hasFilters = outcome !== 'all' || Boolean(destination || channel || category || query);
+  const clearFilters = () => {
+    setOutcome('all');
+    setDestination('');
+    setChannel('');
+    setCategory('');
+    setQuery('');
+  };
   const select = (e: ConsoleEvent) => navigate('egress', { event: e.id });
 
   return (
@@ -110,6 +118,11 @@ export function LiveEgress({ params }: { params: URLSearchParams }) {
           />
           <span className="spacer" />
           <SearchInput value={query} onChange={setQuery} placeholder="Search destination, reason…" />
+          {hasFilters && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={clearFilters}>
+              Clear filters
+            </button>
+          )}
         </div>
       </div>
 
@@ -128,7 +141,15 @@ export function LiveEgress({ params }: { params: URLSearchParams }) {
                 <EventsTable events={filtered.slice(0, 400)} selectedId={selectedId} onSelect={select} />
               </div>
             ) : source.length ? (
-              <EmptyState icon="search" title="No requests match these filters" />
+              <EmptyState
+                icon="search"
+                title="No requests match these filters"
+                action={
+                  <button type="button" className="btn btn-sm" onClick={clearFilters}>
+                    Clear filters
+                  </button>
+                }
+              />
             ) : (
               <EmptyState icon="radio" title="Waiting for traffic">
                 Nothing has been intercepted yet. Open the CareNow demo and move through the booking flow; each request it makes
@@ -157,7 +178,7 @@ export function LiveEgress({ params }: { params: URLSearchParams }) {
           </div>
         </div>
 
-        <aside className="card" style={{ alignSelf: 'start', position: 'sticky', top: 72 }} aria-label="Request inspector">
+        <aside className="card inspector-panel" aria-label="Request inspector">
           <div className="card-head">
             <div>
               <h2>Request inspector</h2>

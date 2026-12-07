@@ -256,7 +256,7 @@ export function Detection() {
           ) : !metrics.data ? (
             <EmptyState icon="flask" title="Not run yet">Run the detector evaluation to generate metrics.</EmptyState>
           ) : (
-            <div className="grid cols-3" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+            <div className="grid cols-4">
               {Object.entries(metrics.data.metrics).map(([k, m]) => (
                 <div key={k} className="card kpi">
                   <div className="kpi-label">{k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase())}</div>

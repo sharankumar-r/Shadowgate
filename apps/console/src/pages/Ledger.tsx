@@ -45,6 +45,13 @@ export function Ledger({ params }: { params: URLSearchParams }) {
       inspectable: e.inspectable,
     }));
 
+  const hasFilters = Boolean(query || action || type);
+  const clearFilters = () => {
+    setQuery('');
+    setAction('');
+    setType('');
+  };
+
   return (
     <>
       <PageHead
@@ -67,6 +74,11 @@ export function Ledger({ params }: { params: URLSearchParams }) {
           <SearchInput value={query} onChange={setQuery} placeholder="Search destination, category, reason" />
           <Select label="Action" value={action} onChange={setAction} options={[{ value: '', label: 'All actions' }, ...ALL_ACTIONS.map((a) => ({ value: a, label: ACTION_LABEL[a] ?? a }))]} />
           <Select label="Data category" value={type} onChange={setType} options={[{ value: '', label: 'All categories' }, ...Object.entries(TYPE_LABEL).map(([value, label]) => ({ value, label }))]} />
+          {hasFilters && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={clearFilters}>
+              Clear filters
+            </button>
+          )}
           <span className="spacer" />
           <span className="small faint">
             {filtered.length} of {events.length} entries
@@ -76,8 +88,18 @@ export function Ledger({ params }: { params: URLSearchParams }) {
 
       <Card flush>
         {filtered.length === 0 ? (
-          <EmptyState icon="book" title={events.length ? 'No entries match' : 'The ledger is empty'}>
-            {events.length ? 'Try clearing the filters.' : 'Entries are written as protected pages send traffic.'}
+          <EmptyState
+            icon="book"
+            title={events.length ? 'No entries match' : 'The ledger is empty'}
+            action={
+              hasFilters ? (
+                <button type="button" className="btn btn-sm" onClick={clearFilters}>
+                  Clear filters
+                </button>
+              ) : undefined
+            }
+          >
+            {events.length ? 'Try adjusting or clearing the active filters.' : 'Entries are written as protected pages send traffic.'}
           </EmptyState>
         ) : (
           <>

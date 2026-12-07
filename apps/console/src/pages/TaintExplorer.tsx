@@ -69,7 +69,7 @@ export function TaintExplorer() {
         variant encodings it generated, and a truncated per-session HMAC fingerprint. Raw values and unkeyed hashes stay in the page's memory.
       </Notice>
 
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(260px, 320px) minmax(0, 1fr)', marginTop: 16 }}>
+      <div className="grid cols-sidebar-list" style={{ marginTop: 16 }}>
         <Card title="Observed values" sub={`${entries.length} tainted value${entries.length === 1 ? '' : 's'} across ${sensors.length} page${sensors.length === 1 ? '' : 's'}`} flush>
           {entries.length === 0 ? (
             <EmptyState icon="keyboard" title="No tainted values yet">

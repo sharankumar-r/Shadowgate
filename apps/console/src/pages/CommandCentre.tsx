@@ -38,6 +38,60 @@ export function CommandCentre() {
 
   const protectionValue = protecting ? (protecting.status.mode === 'enforce' ? 'Enforcing' : 'Monitoring') : online.length ? 'Off' : 'No sensor';
   const fallback = config?.policies.find((p) => p.match === '*');
+  const heroState =
+    connection === 'offline'
+      ? {
+          cls: 'is-off',
+          icon: 'alert' as const,
+          badgeTone: 'danger' as const,
+          badge: 'Collector offline',
+          title: 'Local collector is unreachable',
+          desc: 'Start the collector, demo, and console together with pnpm dev so protected pages can stream metadata-only telemetry.',
+        }
+      : connection === 'connecting'
+        ? {
+            cls: '',
+            icon: 'radio' as const,
+            badgeTone: 'warning' as const,
+            badge: 'Connecting…',
+            title: 'Connecting to collector stream',
+            desc: 'Synchronising ledger events, sensor heartbeats, and active policy configuration.',
+          }
+        : protecting?.status.mode === 'enforce'
+          ? {
+              cls: 'is-enforce',
+              icon: 'shieldCheck' as const,
+              badgeTone: 'success' as const,
+              badge: `Enforcing · ${online.length} page${online.length === 1 ? '' : 's'}`,
+              title: 'Client-side egress protection is active',
+              desc: `Inspecting 6 browser channels locally before bytes leave the page (${config?.policies.length ?? 0} policy rules, fallback ${fallback?.defaultAction ?? 'block'}, ${config?.onError ?? 'fail-closed'}).`,
+            }
+          : protecting
+            ? {
+                cls: 'is-monitor',
+                icon: 'alert' as const,
+                badgeTone: 'warning' as const,
+                badge: `Monitor only · ${online.length} page${online.length === 1 ? '' : 's'}`,
+                title: 'Monitoring outbound traffic without modifying payloads',
+                desc: 'ShadowGate is observing requests and recording metadata-only findings, while leaving outbound bytes unchanged.',
+              }
+            : online.length > 0
+              ? {
+                  cls: 'is-off',
+                  icon: 'alert' as const,
+                  badgeTone: 'danger' as const,
+                  badge: 'Protection disabled',
+                  title: 'ShadowGate is turned off on connected pages',
+                  desc: 'Third-party scripts on the connected CareNow page are currently uninspected. Toggle ShadowGate: On in the demo bar to enforce policies.',
+                }
+              : {
+                  cls: '',
+                  icon: 'shield' as const,
+                  badgeTone: 'neutral' as const,
+                  badge: 'Waiting for sensor',
+                  title: 'Collector is ready — open a protected page to begin',
+                  desc: 'Open the CareNow demo to stream live egress inspections, taint summaries, and privacy receipts here.',
+                };
 
   return (
     <>
@@ -46,10 +100,6 @@ export function CommandCentre() {
         sub="Monitor sensitive data movement and enforce privacy policies across your website."
         actions={
           <>
-            <span className={`badge ${protecting?.status.mode === 'enforce' ? 'badge-success' : 'badge-warning'}`}>
-              <Icon name={protecting ? 'shieldCheck' : 'alert'} size={11} />
-              {protecting ? `${protectionValue} on ${online.length} page${online.length === 1 ? '' : 's'}` : 'No protected page connected'}
-            </span>
             <a className="btn" href="http://127.0.0.1:3000/" target="_blank" rel="noreferrer">
               <Icon name="external" /> Open CareNow demo
             </a>
@@ -57,13 +107,28 @@ export function CommandCentre() {
         }
       />
 
-      {connection === 'offline' && events.length === 0 ? (
-        <Card>
-          <EmptyState icon="alert" title="The local collector isn't reachable">
-            Start everything with <code>pnpm dev</code>. The console reads ShadowGate's ledger from the collector at 127.0.0.1:4400.
-          </EmptyState>
-        </Card>
-      ) : null}
+      <section className={`status-hero ${heroState.cls}`} aria-label="Protection status summary">
+        <div className="status-hero-main">
+          <div className="status-hero-icon" aria-hidden="true">
+            <Icon name={heroState.icon} size={18} />
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div className="status-hero-title">
+              <span>{heroState.title}</span>
+              <Badge tone={heroState.badgeTone}>{heroState.badge}</Badge>
+            </div>
+            <div className="status-hero-desc">{heroState.desc}</div>
+          </div>
+        </div>
+        <div className="row">
+          <a className="btn btn-sm" href={href('egress')}>
+            Live Egress
+          </a>
+          <a className="btn btn-sm" href={href('policies')}>
+            Policies
+          </a>
+        </div>
+      </section>
 
       <div className="kpis" style={{ marginBottom: 16 }}>
         <Kpi label="Requests inspected" value={events.length} foot="outbound calls seen by ShadowGate" icon="activity" />

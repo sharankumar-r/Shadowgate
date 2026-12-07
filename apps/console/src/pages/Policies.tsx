@@ -79,7 +79,7 @@ export function Policies() {
         </div>
       )}
 
-      <div className="grid cols-main-side" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 0.9fr)' }}>
+      <div className="grid cols-split">
         <div className="stack">
           <Card
             title="Evaluation order"

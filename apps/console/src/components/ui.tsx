@@ -45,7 +45,7 @@ export function Card({
   );
 }
 
-type Tone = 'success' | 'warning' | 'danger' | 'primary' | 'secondary' | 'neutral';
+type Tone = 'success' | 'warning' | 'danger' | 'primary' | 'secondary' | 'monitor' | 'neutral';
 
 export function Badge({ tone = 'neutral', icon, children }: { tone?: Tone; icon?: IconName; children: ReactNode }) {
   return (
@@ -58,7 +58,7 @@ export function Badge({ tone = 'neutral', icon, children }: { tone?: Tone; icon?
 
 const ACTION_TONE: Record<string, { tone: Tone; icon: IconName }> = {
   allow: { tone: 'secondary', icon: 'check' },
-  log_only: { tone: 'neutral', icon: 'list' },
+  log_only: { tone: 'monitor', icon: 'list' },
   generalise: { tone: 'primary', icon: 'layers' },
   redact: { tone: 'primary', icon: 'eraser' },
   drop: { tone: 'warning', icon: 'trash' },
@@ -96,8 +96,8 @@ export function EmptyState({
   );
 }
 
-export function Notice({ tone = 'info', children }: { tone?: 'info' | 'warning' | 'danger'; children: ReactNode }) {
-  const icon: IconName = tone === 'info' ? 'info' : 'alert';
+export function Notice({ tone = 'info', children }: { tone?: 'info' | 'success' | 'warning' | 'danger'; children: ReactNode }) {
+  const icon: IconName = tone === 'info' ? 'info' : tone === 'success' ? 'check' : 'alert';
   return (
     <div className={`notice notice-${tone}`} role={tone === 'danger' ? 'alert' : undefined}>
       <Icon name={icon} />

@@ -76,14 +76,14 @@ a { color: var(--cn-brand); }
 .cn-field { display: flex; flex-direction: column; gap: 6px; }
 .cn-field > label, .cn-legend { font-weight: 600; font-size: 14px; }
 .cn-hint { font-size: 12.5px; color: var(--cn-ink-3); }
-.cn-input { width: 100%; padding: 11px 13px; border: 1px solid var(--cn-line-strong); border-radius: 8px; font: inherit; color: var(--cn-ink); background: #fff; }
+.cn-input { width: 100%; padding: 11px 13px; border: 1px solid var(--cn-line-strong); border-radius: 8px; font: inherit; color: var(--cn-ink); background: #fff; transition: border-color 120ms ease, box-shadow 120ms ease; }
 .cn-input:focus { outline: none; border-color: var(--cn-brand); box-shadow: 0 0 0 3px rgba(11, 110, 110, 0.18); }
 textarea.cn-input { resize: vertical; min-height: 96px; }
 .cn-sensitive { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--cn-warn); background: var(--cn-warn-soft); padding: 1px 7px; border-radius: 999px; margin-left: 8px; vertical-align: 1px; }
 .cn-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; border: 0; padding: 0; margin: 0; }
 .cn-choice { position: relative; }
 .cn-choice input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
-.cn-choice span { display: block; padding: 12px 14px; border: 1px solid var(--cn-line-strong); border-radius: 10px; font-size: 14px; background: #fff; }
+.cn-choice span { display: block; padding: 12px 14px; border: 1px solid var(--cn-line-strong); border-radius: 10px; font-size: 14px; background: #fff; transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease; }
 .cn-choice span small { display: block; color: var(--cn-ink-3); font-size: 12px; }
 .cn-choice input:checked + span { border-color: var(--cn-brand); box-shadow: inset 0 0 0 1px var(--cn-brand); background: var(--cn-brand-soft); }
 .cn-choice input:focus-visible + span { outline: 3px solid var(--cn-accent); outline-offset: 2px; }
@@ -91,7 +91,7 @@ textarea.cn-input { resize: vertical; min-height: 96px; }
 .cn-check input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--cn-brand); }
 .cn-actions { display: flex; gap: 12px; justify-content: space-between; margin-top: 8px; flex-wrap: wrap; }
 
-.cn-btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; border: 1px solid transparent; }
+.cn-btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; border: 1px solid transparent; transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease; }
 .cn-btn-primary { background: var(--cn-brand); color: #fff; }
 .cn-btn-primary:hover { background: var(--cn-brand-dark); }
 .cn-btn-secondary { background: #fff; color: var(--cn-ink); border-color: var(--cn-line-strong); }
@@ -161,4 +161,7 @@ textarea.cn-input { resize: vertical; min-height: 96px; }
   .cn-card-head { padding: 18px 20px 0; }
   .cn-nav { display: none; }
   .cn-main { padding: 18px 14px 60px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
 }

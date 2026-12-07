@@ -12,7 +12,7 @@ export function useConfigDraft() {
   const { override, sensors } = useConsole();
   const [draft, setDraft] = useState<ShadowGateConfig | null>(config);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ tone: 'info' | 'danger'; text: string } | null>(null);
+  const [message, setMessage] = useState<{ tone: 'info' | 'success' | 'danger'; text: string } | null>(null);
   const baseline = JSON.stringify(config);
 
   // Adopt the live config until the user starts editing
@@ -41,7 +41,7 @@ export function useConfigDraft() {
     try {
       const res = await api.publishConfig(draft);
       setTouched(false);
-      setMessage({ tone: 'info', text: `Published as version ${res.version}. Connected pages apply it on their next heartbeat.` });
+      setMessage({ tone: 'success', text: `Published as version ${res.version}. Connected pages apply it on their next heartbeat.` });
     } catch (err) {
       setMessage({ tone: 'danger', text: (err as Error).message });
     } finally {
@@ -54,7 +54,7 @@ export function useConfigDraft() {
     try {
       await api.clearConfig();
       setTouched(false);
-      setMessage({ tone: 'info', text: 'Override removed. Pages fall back to their built-in configuration.' });
+      setMessage({ tone: 'success', text: 'Override removed. Pages fall back to their built-in configuration.' });
     } catch (err) {
       setMessage({ tone: 'danger', text: (err as Error).message });
     } finally {

@@ -18,7 +18,7 @@ function FileBrowser({ kind, route, selected }: { kind: RepoFile['kind']; route:
   if (files.error) return <Card><ErrorState message={files.error} onRetry={files.reload} /></Card>;
 
   return (
-    <div className="grid" style={{ gridTemplateColumns: 'minmax(200px, 260px) minmax(0, 1fr)' }}>
+    <div className="grid cols-sidebar-list">
       <Card flush>
         <nav aria-label="Files">
           {list.map((f) => (
