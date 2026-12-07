@@ -4,8 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "pnpm --filter ./packages/* run build && pnpm --filter @shadowgate/carenow --filter @shadowgate/console run build",
+    "build": "pnpm --filter ./packages/* run build && pnpm --filter @shadowgate/carenow --filter @shadowgate/console --filter @shadowgate/website run build",
     "dev": "tsx scripts/dev.ts",
+    "docs:dev": "pnpm --filter @shadowgate/website dev",
+    "docs:build": "pnpm --filter @shadowgate/website build",
     "typecheck": "tsc --build",
     "lint": "eslint .",
     "format": "prettier --write .",

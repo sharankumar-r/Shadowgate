@@ -6,6 +6,7 @@
     { "path": "./apps/carenow" },
     { "path": "./apps/console" },
     { "path": "./bench/shadowbench" },
-    { "path": "./e2e" }
+    { "path": "./e2e" },
+    { "path": "./website" }
   ]
 }
