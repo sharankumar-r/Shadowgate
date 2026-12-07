@@ -1,0 +1,14 @@
+{
+  "name": "@shadowgate/shadowbench",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "smoke": "node smoke.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.50.1",
+    "@types/node": "22.13.4",
+    "typescript": "5.7.3"
+  }
+}
