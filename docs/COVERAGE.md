@@ -1,6 +1,6 @@
 # ShadowGate Egress Coverage Matrix
 
-> Auto-generated from ShadowBench evaluation results (`shadowbench.v1`, run `2026-12-02T02:53:57.478Z`).
+> Auto-generated from ShadowBench evaluation results (`shadowbench.v1`, run `2026-12-07T07:18:15.508Z`).
 
 ## 1. Channel × Encoding Protection Grid
 

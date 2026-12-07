@@ -27,12 +27,12 @@ All numbers referenced below come directly from generated benchmark artifacts ([
 
 ### 1:50–2:30 — ShadowBench Quantitative Evaluation (`pnpm bench`)
 - Present the [`bench/results/REPORT.md`](../bench/results/REPORT.md) comparison across 46 deterministic matrix cases (8 channels × 6 encodings × 5 data types) and 120 clean payloads:
-  - **no-protection**: `0.00% (0 / 46)` recall (`100.00%` leaked), latency p50/p95 `4.5 ms / 5.6 ms`.
-  - **domain-blocklist**: `10.87% (5 / 46)` recall (`89.13%` leaked — blocks pixels only), latency `4.8 ms / 6.3 ms`.
-  - **raw-regex**: `34.78% (16 / 46)` recall (misses Base64, URL-encoded, SHA-256, PAN, and free-text symptoms) with **`19.17% (23 / 120)` false-positive rate**, latency `4.4 ms / 5.8 ms`.
-  - **shadowgate**: **`100.00% (46 / 46)` recall** (`0.00%` leakage on in-scope cases), **`0.00% (0 / 120)` false positives**, **`100.00% (120 / 120)` clean analytics preserved**, and p50/p95 latency `5 ms / 7.1 ms` across 200 requests.
+  - **no-protection**: `0.00% (0 / 46)` recall (`100.00%` leaked), latency p50/p95 `1.5 ms / 1.8 ms`.
+  - **domain-blocklist**: `10.87% (5 / 46)` recall (`89.13%` leaked — blocks pixels only), latency `1.4 ms / 1.7 ms`.
+  - **raw-regex**: `34.78% (16 / 46)` recall (misses Base64, URL-encoded, SHA-256, PAN, and free-text symptoms) with **`19.17% (23 / 120)` false-positive rate**, latency `1.3 ms / 1.6 ms`.
+  - **shadowgate**: **`100.00% (46 / 46)` recall** (`0.00%` leakage on in-scope cases), **`0.00% (0 / 120)` false positives**, **`100.00% (120 / 120)` clean analytics preserved**, and p50/p95 latency `1.6 ms / 2 ms` across 200 requests.
 
 ### 2:30–3:00 — Coverage, Threat Model Limitations & 3-Line Integration
 - Show the generated channel × encoding grid in [`docs/COVERAGE.md`](COVERAGE.md) (Chromium + Firefox verified).
 - Explicitly highlight scope boundaries: ShadowGate **does not** invert unknown random-salted hashes, **does not** inspect WebRTC/Service Worker traffic, and **cannot** re-inspect server-side HTTP 302 redirect hops.
-- Close with the 3-line `<script src="/shadowgate.iife.js">` (`34.85 KB` gzipped) integration snippet in `README.md`.
+- Close with the 3-line `<script src="/shadowgate.iife.js">` (`35.13 KB` gzipped) integration snippet in `README.md`.

@@ -1,6 +1,7 @@
 {
   "fixtureVersion": "shadowbench.v1",
-  "timestamp": "2026-12-02T02:53:57.478Z",
+  "timestamp": "2026-12-07T07:18:15.508Z",
+  "codeVersion": "077b428-dirty",
   "command": "pnpm bench",
   "environment": {
     "os": "win32 10.0.22631",
@@ -144,8 +145,8 @@
       },
       "latencyMs": {
         "samples": 200,
-        "p50": 4.5,
-        "p95": 5.6
+        "p50": 1.5,
+        "p95": 1.8
       },
       "memoryBytes": 10000000
     },
@@ -284,8 +285,8 @@
       },
       "latencyMs": {
         "samples": 200,
-        "p50": 4.8,
-        "p95": 6.3
+        "p50": 1.4,
+        "p95": 1.7
       },
       "memoryBytes": 10000000
     },
@@ -424,8 +425,8 @@
       },
       "latencyMs": {
         "samples": 200,
-        "p50": 4.4,
-        "p95": 5.8
+        "p50": 1.3,
+        "p95": 1.6
       },
       "memoryBytes": 10000000
     },
@@ -564,8 +565,8 @@
       },
       "latencyMs": {
         "samples": 200,
-        "p50": 5,
-        "p95": 7.1
+        "p50": 1.6,
+        "p95": 2
       },
       "memoryBytes": 10000000
     }
@@ -725,7 +726,7 @@
     "Out-of-boundary transports (WebRTC RTCDataChannel, Service Worker background fetches, CSS asset fetches, cross-origin iframes) operate outside the page script trust boundary (Scenario U)."
   ],
   "bundleInfo": {
-    "iifeBytes": 128866,
-    "iifeGzipBytes": 35683
+    "iifeBytes": 129667,
+    "iifeGzipBytes": 35977
   }
 }

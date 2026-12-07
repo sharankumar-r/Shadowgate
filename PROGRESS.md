@@ -164,13 +164,13 @@ The following are prohibited by the working rules and threat model:
 
 > shadowgate-monorepo@0.1.0 test
 > vitest run
- Test Files  30 passed (30)
-      Tests  424 passed (424)
+ Test Files  33 passed (33)
+      Tests  434 passed (434)
 
 > shadowgate-monorepo@0.1.0 e2e
 > playwright test
-  7 passed (26.1s) [Chromium]
-  2 passed (15.1s) [Firefox via pnpm e2e:firefox]
+  24 passed (37.9s) [Chromium]
+  2 passed (6.6s) [Firefox via pnpm e2e:firefox]
 
 > shadowgate-monorepo@0.1.0 bench:smoke
 > node ./bench/shadowbench/smoke.js

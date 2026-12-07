@@ -1,6 +1,6 @@
 # ShadowGate Detector Evaluation Report
 
-- **Run Timestamp**: 2026-11-27T09:58:30.274Z
+- **Run Timestamp**: 2026-12-07T07:18:01.095Z
 - **Fixture Version**: `detector.v1`
 - **Total Test Cases**: 240 (120 positive, 120 negative)
 - **Dataset Property**: 100% Synthetic, Fixed Random Seeds, Zero Real Personal Data

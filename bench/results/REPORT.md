@@ -1,11 +1,11 @@
 # ShadowBench Evaluation Report
 
 - **Fixture Version**: `shadowbench.v1`
-- **Run Timestamp**: `2026-12-02T02:53:57.478Z`
+- **Run Timestamp**: `2026-12-07T07:18:15.508Z`
 - **Command**: `pnpm bench`
 - **Environment**: OS `win32 10.0.22631`, Node `v22.14.0`, Browser `Chromium 133.0.6943.16`
 - **Firefox E2E Verification**: Firefox 134.0 Playwright E2E (pnpm e2e:firefox): 2/2 passed (control + protection)
-- **IIFE Bundle Size**: 125.85 KB raw (34.85 KB gzipped)
+- **IIFE Bundle Size**: 126.63 KB raw (35.13 KB gzipped)
 
 ---
 
@@ -13,10 +13,10 @@
 
 | Configuration | Leakage Rate (Canaries Leaked) | Recall (Leaks Prevented) | Precision | F1 | False-Positive Rate (Clean Set) | Analytics Preserved | Added Latency (p50 / p95) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **no-protection** | 100.00% (46 / 46) | 0.00% (0 / 46) | 100.00% (0 / 0) | 0.00% | 0.00% (0 / 120) | 100.00% (120 / 120) | 4.5 ms / 5.6 ms |
-| **domain-blocklist** | 89.13% (41 / 46) | 10.87% (5 / 46) | 100.00% (5 / 5) | 19.61% | 0.00% (0 / 120) | 100.00% (120 / 120) | 4.8 ms / 6.3 ms |
-| **raw-regex** | 65.22% (30 / 46) | 34.78% (16 / 46) | 41.03% (16 / 39) | 37.65% | 19.17% (23 / 120) | 80.83% (97 / 120) | 4.4 ms / 5.8 ms |
-| **shadowgate** | 0.00% (0 / 46) | 100.00% (46 / 46) | 100.00% (46 / 46) | 100.00% | 0.00% (0 / 120) | 100.00% (120 / 120) | 5 ms / 7.1 ms |
+| **no-protection** | 100.00% (46 / 46) | 0.00% (0 / 46) | 100.00% (0 / 0) | 0.00% | 0.00% (0 / 120) | 100.00% (120 / 120) | 1.5 ms / 1.8 ms |
+| **domain-blocklist** | 89.13% (41 / 46) | 10.87% (5 / 46) | 100.00% (5 / 5) | 19.61% | 0.00% (0 / 120) | 100.00% (120 / 120) | 1.4 ms / 1.7 ms |
+| **raw-regex** | 65.22% (30 / 46) | 34.78% (16 / 46) | 41.03% (16 / 39) | 37.65% | 19.17% (23 / 120) | 80.83% (97 / 120) | 1.3 ms / 1.6 ms |
+| **shadowgate** | 0.00% (0 / 46) | 100.00% (46 / 46) | 100.00% (46 / 46) | 100.00% | 0.00% (0 / 120) | 100.00% (120 / 120) | 1.6 ms / 2 ms |
 
 ### Recall Comparison Chart
 

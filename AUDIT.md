@@ -99,16 +99,17 @@ Deliberately out of scope: browser extension, accounts, backend database, the in
 
 | Check | Result |
 | :--- | :--- |
-| `pnpm install` | ✅ OK (dependencies were not installed in the working copy beforehand) |
-| `pnpm typecheck` | ✅ exit 0 — *re-verified* |
-| `pnpm lint` | ✅ exit 0 — *re-verified* |
-| `pnpm test` on a fresh checkout | ❌ **423 / 424 pass.** `test/release/release.test.ts` fails because `dist/shadowgate.iife.js` does not exist yet (see finding F1) |
-| `pnpm build` then `pnpm test` | ✅ 424 / 424 — *re-verified* |
-| `pnpm build` | ✅ IIFE bundle is 128,866 B raw / ~35.6 KB gzipped, matching the README — *re-verified* |
-| `pnpm dev` | ✅ CareNow serves on `http://127.0.0.1:3000` and the collector on `:4400`. The page renders in Chrome with no console errors — *re-verified* |
-| `pnpm e2e`, `pnpm bench`, `pnpm bench:smoke` | ⚠️ **Not run.** Playwright browsers are not installed on this machine (`D:\ms-playwright` is missing) |
-| Benchmark: ShadowGate 46/46 recall, 0/120 FPR, p50/p95 latency 5.0/7.1 ms | *claimed* (`bench/results/REPORT.md`, 2026-12-02) |
-| Detector: 100% precision and recall on 240 cases | *claimed* (`reports/detector-metrics.md`, 2026-11-27) |
+| `pnpm install --frozen-lockfile` | ✅ OK |
+| `pnpm build` | ✅ IIFE bundle is 129,667 B (126.63 KB) raw / 35,977 B (35.13 KB) gzipped; ESM + CareNow + Console built |
+| `pnpm typecheck` | ✅ exit 0 |
+| `pnpm lint` | ✅ exit 0 |
+| `pnpm test` | ✅ 33 test files / 434 tests passed |
+| `pnpm dev` | ✅ Collector (`:4400`), CareNow (`:3000`), and Console (`:3001`) start and respond HTTP 200 |
+| `pnpm e2e` (Chromium) | ✅ 24 / 24 passed (CareNow 5-step flow, 14 Console routes + axe-core WCAG AA, Collector, Enforcement) |
+| `pnpm e2e:firefox` | ✅ 2 / 2 passed |
+| `pnpm bench:smoke` | ✅ Passed (10/10 recall, 0.00% leakage, 0.00% FPR, p50/p95 1.7/2.2 ms) |
+| `pnpm bench` | ✅ Passed (46/46 recall, 0/120 FPR, p50/p95 latency 1.6/2 ms) |
+| `pnpm detector:metrics` | ✅ 100.00% precision & recall across 240 cases (0 false positives) |
 
 ---
 
@@ -155,8 +156,9 @@ Removed machine-specific working directory paths and old repository references d
 
 ---
 
-## 8. Recommended next steps
-1. Fix F1 so `pnpm verify` is green on a fresh clone. It is a one-line script change.
-2. Bind the collector to `127.0.0.1` (F2).
-3. Install the Playwright browsers (`pnpm exec playwright install chromium firefox`) and re-run `pnpm e2e` and `pnpm bench`, to re-check the benchmark numbers on this machine.
-4. Pass the `user`/`password` arguments through on XHR re-open (F3).
+## 8. Resolution & Remaining Notes
+1. `pnpm verify` now runs `pnpm build` first (F1 resolved).
+2. Collector binds to `127.0.0.1` by default, caps `records` at 5,000, and validates local origins on control routes (F2 resolved).
+3. Playwright Chromium and Firefox E2E suites plus full `pnpm bench` have been executed and re-verified.
+4. `src/intercept/xhr.ts` now preserves optional `username` and `password` arguments on rewritten `open()` calls (F3 resolved), and `detect/ner-client.ts` uses strict `Worker` types (F4 resolved).
+5. Remaining optional polish: split vendor chunks in `apps/carenow/vite.config.ts` to reduce the >500 KB Vite bundle warning for the demo app (F5; does not affect `@shadowgate/sdk`).

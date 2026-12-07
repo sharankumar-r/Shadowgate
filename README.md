@@ -47,10 +47,10 @@ All metrics below are generated directly from [`bench/results/REPORT.md`](bench/
 
 | Configuration | Leakage Rate (Canaries Leaked) | Recall (Leaks Prevented) | Precision | F1 | False-Positive Rate (Clean Set) | Analytics Preserved | Added Latency (p50 / p95) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **no-protection** | 100.00% (46 / 46) | 0.00% (0 / 46) | 100.00% (0 / 0) | 0.00% | 0.00% (0 / 120) | 100.00% (120 / 120) | 4.5 ms / 5.6 ms |
-| **domain-blocklist** | 89.13% (41 / 46) | 10.87% (5 / 46) | 100.00% (5 / 5) | 19.61% | 0.00% (0 / 120) | 100.00% (120 / 120) | 4.8 ms / 6.3 ms |
-| **raw-regex** | 65.22% (30 / 46) | 34.78% (16 / 46) | 41.03% (16 / 39) | 37.65% | 19.17% (23 / 120) | 80.83% (97 / 120) | 4.4 ms / 5.8 ms |
-| **shadowgate** | 0.00% (0 / 46) | 100.00% (46 / 46) | 100.00% (46 / 46) | 100.00% | 0.00% (0 / 120) | 100.00% (120 / 120) | 5 ms / 7.1 ms |
+| **no-protection** | 100.00% (46 / 46) | 0.00% (0 / 46) | 100.00% (0 / 0) | 0.00% | 0.00% (0 / 120) | 100.00% (120 / 120) | 1.5 ms / 1.8 ms |
+| **domain-blocklist** | 89.13% (41 / 46) | 10.87% (5 / 46) | 100.00% (5 / 5) | 19.61% | 0.00% (0 / 120) | 100.00% (120 / 120) | 1.4 ms / 1.7 ms |
+| **raw-regex** | 65.22% (30 / 46) | 34.78% (16 / 46) | 41.03% (16 / 39) | 37.65% | 19.17% (23 / 120) | 80.83% (97 / 120) | 1.3 ms / 1.6 ms |
+| **shadowgate** | 0.00% (0 / 46) | 100.00% (46 / 46) | 100.00% (46 / 46) | 100.00% | 0.00% (0 / 120) | 100.00% (120 / 120) | 1.6 ms / 2 ms |
 
 *Scope note: `100.00% (46 / 46)` recall covers the in-scope `shadowbench.v1` matrix (8 channels × 6 encodings across email, phone, Aadhaar, PAN, and health free text) relative to the `no-protection` (0/46), `domain-blocklist` (5/46), and `raw-regex` (16/46) baselines.*
 
@@ -81,7 +81,7 @@ pnpm dev
 
 # 3. Build ESM/IIFE SDK bundle + static CareNow bundle
 pnpm build
-# Measured output: packages/shadowgate/dist/shadowgate.iife.js = 128,866 bytes (125.85 KB raw, 35,683 bytes / 34.85 KB gzipped)
+# Measured output: packages/shadowgate/dist/shadowgate.iife.js = 129,667 bytes (126.63 KB raw, 35,977 bytes / 35.13 KB gzipped)
 
 # 4. Run full verification gate (typecheck, lint, unit/property/fixture tests, E2E, smoke bench)
 pnpm verify
