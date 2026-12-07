@@ -46,7 +46,7 @@ export function Markdown({ source }: { source: string }) {
       const body: string[][] = [];
       while (i < lines.length && lines[i]!.trim().startsWith('|')) body.push(cells(lines[i++]!));
       out.push(
-        <table key={key()}>
+        <table key={key()} tabIndex={0}>
           <thead>
             <tr>{head.map((c, j) => <th key={j}>{inline(c)}</th>)}</tr>
           </thead>

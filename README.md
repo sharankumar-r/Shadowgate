@@ -1,92 +1,183 @@
 # ShadowGate
 
-> **Status**: Hackathon prototype, not production-ready.
->
-> Client-side data minimisation and egress containment SDK for modern web applications. Reduces accidental data leakage and supports data minimisation.
+Client-side data minimisation and egress containment SDK for modern web applications.
+
+> **Status**: Hackathon prototype, not production-ready. Reduces accidental data leakage and supports data minimisation within browser script trust boundaries; does not claim universal protection or statutory compliance.
 
 ---
 
-## The Problem
+## Overview
 
-Modern web apps embed dozens of third-party scripts: analytics tags, ad conversion pixels, session replay tools, and error monitors. Academic studies (Princeton Web Transparency Project) showed session replay and marketing tags routinely harvest passwords, personal identifiers, and health inputs directly from form fields. Ad pixels also normalise and hash emails and phone numbers client-side with SHA-256 before transmission (`GET /tr?ev=Lead&em=<hash>&ph=<hash>`), which regulators treat as regulated personal data and simple regex filters completely miss.
+Web applications routinely embed third-party scripts for analytics, ad conversion tracking, session replay, and error monitoring. Research (Princeton Web Transparency Project) has shown that replay and marketing tags frequently harvest sensitive DOM inputs—including emails, phone numbers, credentials, and health disclosures—without developer awareness. Conversion pixels also normalise and hash identifiers client-side with SHA-256 (`GET /tr?ev=Lead&em=<sha256>&ph=<sha256>`) before transmission, bypassing naive regex filters while still transmitting regulated personal data.
 
-**ShadowGate** loads first on a web page and enforces declarative egress policies locally before bytes leave the browser—with zero backend dependencies, zero external credentials, and zero raw secret storage or logging.
+**ShadowGate** (`@shadowgate/sdk`) loads first on a page, intercepts outbound browser network channels in-process, detects both sensitive user inputs (including encoded and unsalted-hashed variants) and structured identifiers, and enforces declarative per-destination policies before bytes leave the browser—with zero external backend dependencies and zero raw secret storage or logging.
 
 ---
 
-## 3-Line Drop-In Integration
+## How It Works
+
+```mermaid
+flowchart TD
+    A["Sensitive DOM Inputs (type, autocomplete, custom selectors)"] -->|Debounced 150ms / Immediate Blur| B["Value-Taint Engine (Encoders + SHA-256/SHA-1 + Ephemeral HMAC)"]
+    B --> C["In-Memory Aho-Corasick Automaton"]
+    D["Outbound Channels: fetch, XHR, sendBeacon, Image.src, WebSocket, Form"] --> E["Payload Normaliser (JSON, Query, FormData, URLSearchParams, Text)"]
+    E --> F["Multi-Pass Scanner (Taint Automaton + Checksum & Pattern Recognisers)"]
+    C --> F
+    F --> G["Deterministic Policy Engine (allow, redact, generalise, drop, block, log_only)"]
+    G -->|Transformed / Permitted Request| H["Browser Network Stack"]
+    G -->|Metadata-Only EgressEvent| I["In-Memory Audit Ledger, Egress Panel, Privacy Receipt & Console"]
+```
+
+1. **Observe & Derive Ahead-of-Time**: Sensitive form fields (detected by `type`, `autocomplete`, `name`/`placeholder`, or explicit `sensitiveFieldSelectors`) and programmatic `ShadowGate.taint()` calls generate bounded variant forms—including normalised text, URL/form encoding, Base64/Base64url, and unsalted SHA-256/SHA-1 digests—indexed in a volatile `AhoCorasick` automaton. Pre-computing digests at input time keeps outbound network checks synchronous (`< 1 ms` median scan overhead).
+2. **Intercept Egress**: Proxies `window.fetch`, `XMLHttpRequest`, `navigator.sendBeacon`, `HTMLImageElement.src` / `setAttribute('src')` / `new Image()`, `WebSocket.send`, and `HTMLFormElement.submit` / `submit` events while retaining original native references for clean restoration via `ShadowGate.destroy()`.
+3. **Normalise & Detect**: Parses nested JSON, query parameters, form-encoded bodies, `FormData`, `URLSearchParams`, and plain text, running both taint matching and deterministic checksum-verified recognisers.
+4. **Enforce Policy & Emit Zero-Secret Telemetry**: Evaluates destination rules in order against a mandatory catch-all (`*`) fallback, rewrites or blocks payloads structurally, and records metadata-only `EgressEvent` entries to drive the in-page panel, plain-language privacy receipts, and the local ShadowGate Console.
+
+---
+
+## Key Features & Capabilities
+
+### Supported Egress Channels
+
+| Channel | Interception Scope | Enforcement Semantics | Reference |
+| :--- | :--- | :--- | :--- |
+| **`fetch`** | URL query, `Request` objects (cloned safely), string/URLSearchParams/`FormData`/`Blob` bodies, `AbortSignal` | Rewrites URL/body, returns synthetic `204`, or rejects (`blockResponse`) | [`fetch.ts`](packages/shadowgate/src/intercept/fetch.ts) |
+| **`XMLHttpRequest`** | `open` (preserving optional `username`/`password`), `setRequestHeader`, `send` | Re-opens rewritten URL and replays headers; dispatches `readystatechange`/`error`/`loadend` on block | [`xhr.ts`](packages/shadowgate/src/intercept/xhr.ts) |
+| **`navigator.sendBeacon`** | Synchronous string/`URLSearchParams`/`FormData`; async `Blob` re-dispatch via `fetch(..., { keepalive: true })` | Preserves synchronous boolean return contract | [`beacon.ts`](packages/shadowgate/src/intercept/beacon.ts) |
+| **Image Pixel** | `HTMLImageElement.prototype.src`, `setAttribute('src')`, `new Image()` | Rewrites query parameters synchronously or dispatches async `error` on block | [`image.ts`](packages/shadowgate/src/intercept/image.ts) |
+| **`WebSocket`** | `WebSocket.prototype.send` text/JSON frames; binary frames flagged `inspectable: 'no'` | Rewrites text frames or drops frame silently on block | [`websocket.ts`](packages/shadowgate/src/intercept/websocket.ts) |
+| **DOM Forms** | `HTMLFormElement.prototype.submit` and capture-phase `submit` events | Rewrites action/inputs or cancels submission | [`form.ts`](packages/shadowgate/src/intercept/form.ts) |
+
+### Detection & Taint Coverage
+
+- **Value-Taint Variants** (`packages/shadowgate/src/taint/encoders.ts`): `raw`, `trimmed`, `lowercase`, `uppercase`, `stripped`, `digits`, `e164` (`+91...`), `urlenc`, `form`, `base64`, `base64url`, `sha256_raw`, `sha256_normalized` (Meta/TikTok advanced matching compatible), `sha1`, and configurable custom chains. Values shorter than 4 characters are never tainted.
+- **Deterministic Recognisers** (`packages/shadowgate/src/detect/`):
+  - **Aadhaar** (`AADHAAR`): 12 digits, leading digit `2–9`, verified with the Dihedral D5 **Verhoeff** checksum.
+  - **Payment Card** (`CARD`): 13–19 digits verified with ISO/IEC 7812 **Luhn** checksum.
+  - **GSTIN** (`GSTIN`): 15-character Indian tax identifier verified with **Mod-36** checksum.
+  - **PAN**, **IFSC**, **UPI vs. Email** disambiguation, **Indian Mobile** (`PHONE_IN`), **DOB**, and contextual field-name hints.
+  - **Optional Web Worker NER** (`NerClient`): Lazy-loaded worker (`300 ms` timeout, `fail-open`/`fail-closed` configurable) exposed as a standalone API.
+
+### Policy Engine & Security Design
+
+- **Deterministic Evaluation**: Rules evaluate top-to-bottom (first match wins), with a schema-enforced catch-all fallback (`*`, `default`, `https://*/*`, or `http*://*/*`).
+- **Safe Origin & Subdomain Matching**: Uses WHATWG `URL` parsing, normalises host case and trailing dots, checks explicit ports, and restricts `*.example.com` to true subdomains (rejecting `evil-example.com` and `example.com.evil.net`).
+- **Actions**: `allow`, `redact` (replaces values with `[REDACTED:<TYPE>]` or `""` for hashes), `generalise` (DOB to age band, address to city, phone to `********<last2>`), `drop` (removes field/parameter), `block`, and `log_only`.
+- **Zero-Secret Schema by Construction**: `EgressEventSchema` (`packages/shadowgate/src/schema.ts`) uses `.strict()` and has no fields for raw payload text or raw secrets. `TaintStore` resides exclusively in volatile JS memory (never `localStorage`, `sessionStorage`, `IndexedDB`, or cookies) and uses a volatile WebCrypto HMAC-SHA256 key for session-scoped correlation.
+- **Resilience**: Supports `onUninspectable` (`allow`, `block`, `log_only`), `onError` (`fail-open`, `fail-closed`, per-destination overrides), and emergency pass-through via `ShadowGate.disable()`.
+
+---
+
+## CareNow Demo & ShadowBench Results
+
+### CareNow 5-Step Telehealth Demo (`apps/carenow`) & Operations Console (`apps/console`)
+
+CareNow simulates a realistic clinical booking workflow (`Patient` → `Appointment` → `Health` → `Review` → `Confirmation`) wired to four local mock trackers targeting `http://127.0.0.1:4400`:
+
+1. **Analytics** (`/analytics/collect`)
+2. **Ad Pixel Stub** (`GET /tr?ev=Lead&em=<sha256>&ph=<sha256>`)
+3. **Session Replay (`rrweb`)** (`/replay`, using `createRrwebOptions()` masking when enabled)
+4. **Error Monitoring (`@sentry/browser`)** (`/sentry/envelope` via localhost transport)
+
+The **ShadowGate Console** (`http://127.0.0.1:3001`) connects to the collector's control plane to stream live metadata-only egress events, taint lineage (`Taint Explorer`), destination explanations, a filterable/exportable `Privacy Ledger`, a live `Policy Centre` with `PolicyEngine` preview and live publishing to connected CareNow tabs, a `Detection` tester, and `ShadowBench` run controls.
+
+### ShadowBench (`shadowbench.v1`)
+
+All metrics are generated dynamically from [`bench/results/REPORT.md`](bench/results/REPORT.md) via `pnpm bench` against Playwright Chromium (`133.0.6943.16`), local mock collectors (`http://127.0.0.1:4400`), 46 deterministic sensitive cases (8 channels × 6 encodings), 120 non-sensitive payloads, and 200 in-page `performance.now()` latency samples:
+
+| Configuration | Leakage Rate | Recall (Leaks Prevented) | Precision | F1 | False-Positive Rate | Analytics Preserved | Added Latency (p50 / p95) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **no-protection** | 100.00% (46 / 46) | 0.00% (0 / 46) | 100.00% (0 / 0) | 0.00% | 0.00% (0 / 120) | 100.00% (120 / 120) | 1.5 ms / 1.8 ms |
+| **domain-blocklist** | 89.13% (41 / 46) | 10.87% (5 / 46) | 100.00% (5 / 5) | 19.61% | 0.00% (0 / 120) | 100.00% (120 / 120) | 1.4 ms / 1.7 ms |
+| **raw-regex** | 65.22% (30 / 46) | 34.78% (16 / 46) | 41.03% (16 / 39) | 37.65% | 19.17% (23 / 120) | 80.83% (97 / 120) | 1.3 ms / 1.6 ms |
+| **shadowgate** | 0.00% (0 / 46) | 100.00% (46 / 46) | 100.00% (46 / 46) | 100.00% | 0.00% (0 / 120) | 100.00% (120 / 120) | 1.6 ms / 2 ms |
+
+- **Detector Evaluation (`detector.v1`)**: `100.00%` precision (`120/120`), `100.00%` recall (`120/120`), and `0.00%` false-positive rate (`0/120`) across 240 synthetic cases via `pnpm detector:metrics` ([`reports/detector-metrics.md`](reports/detector-metrics.md)).
+- **Scope Note**: These results verify ShadowGate on the deterministic `shadowbench.v1` and `detector.v1` fixtures; they do not claim immunity to arbitrary real-world obfuscation or threats outside the browser trust boundary.
+
+---
+
+## Installation & Quick Start
+
+Prerequisites: **Node 20+** and **pnpm 9+**. All demo services run locally with zero external accounts or API keys.
+
+```bash
+# Install pinned workspace dependencies
+pnpm install
+
+# Launch CareNow (:3000), ShadowGate Console (:3001), and Mock Collector (:4400)
+pnpm dev
+
+# Run the documentation website locally (optional)
+pnpm docs:dev
+```
+
+### Quick 3-Minute Demo Flow
+1. Open CareNow (`http://127.0.0.1:3000/?shadowgate=off`) alongside the Console (`http://127.0.0.1:3001/#/overview`).
+2. Click **Fill sample patient** (Step 1), advance through **Appointment**, click **Fill sample symptoms** (Step 3), and submit on **Review**.
+3. On **Confirmation**, inspect **What third parties actually received** to verify unprotected leaks to Analytics, Ad Pixel (SHA-256), Session Replay, and Error Monitoring.
+4. Click **Book another consultation**, toggle **`ShadowGate: On`**, and repeat the booking.
+5. Open the floating **ShadowGate Panel** (click the SHA-256 finding explanation) and the **ShadowGate Console** (`#/egress`, `#/taint`, `#/ledger`), then run **Run side-by-side comparison** on CareNow's Confirmation page.
+
+See [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) for the full presenter guide.
+
+---
+
+## SDK Integration
+
+### Script Tag (`shadowgate.iife.js`)
 
 ```html
 <script src="/shadowgate.iife.js"></script>
 <script>
-  ShadowGate.init({ mode: 'enforce', firstPartyOrigins: [location.origin], policies: [{ match: '*', defaultAction: 'redact' }], onError: 'fail-closed' });
+  ShadowGate.init({
+    mode: 'enforce',
+    firstPartyOrigins: [location.origin],
+    policies: [{ match: '*', defaultAction: 'redact' }],
+    onError: 'fail-closed',
+  });
 </script>
 ```
 
----
+### ES Module (`@shadowgate/sdk`)
 
-## Architecture Overview
+```ts
+import { ShadowGate, createRrwebOptions, type ShadowGateConfig } from '@shadowgate/sdk';
 
-```mermaid
-flowchart TD
-    A["Sensitive DOM Inputs (type, autocomplete, selector)"] -->|Debounced 150ms / Immediate Blur| B["Value-Taint Engine (Encoders + SHA-256 + Ephemeral HMAC)"]
-    B --> C["In-Memory Aho-Corasick Automaton"]
-    D["Outbound Channels: fetch, XHR, sendBeacon, Image.src, WebSocket, Form"] --> E["Payload Normaliser (JSON, Query, FormData, Text)"]
-    E --> F["Multi-Pass Scanner (Taint Automaton + Verhoeff/Luhn/GSTIN/PAN/Email Recognisers)"]
-    C --> F
-    F --> G["Deterministic Policy Engine (allow, redact, generalise, drop, block, log_only)"]
-    G -->|Cleaned / Blocked Egress| H["Browser Network Stack"]
-    G -->|Zero-Secret Metadata| I["Audit Ledger, In-Page Egress Panel, Privacy Receipt & Console"]
+const config: ShadowGateConfig = {
+  mode: 'enforce',
+  firstPartyOrigins: [window.location.origin],
+  sensitiveFieldSelectors: ['#medical-notes'],
+  policies: [
+    { match: 'https://analytics.example.com/*', defaultAction: 'redact' },
+    {
+      match: 'https://*.ads.example.net/*',
+      defaultAction: 'block',
+      perType: { EMAIL: 'drop', DOB: 'generalise' },
+    },
+    { match: '*', defaultAction: 'block', onUninspectable: 'block', onError: 'fail-closed' },
+  ],
+  transforms: { hashes: true },
+  minConfidence: 0.7,
+  lowConfidenceAction: 'log_only',
+  onError: 'fail-closed',
+  panel: true,
+};
+
+ShadowGate.init(config);
+
+// Subscribe to metadata-only audit events or generate a privacy receipt
+const unsubscribe = ShadowGate.subscribe((event) => console.log(event.action, event.destination));
+const receipt = ShadowGate.receipt();
 ```
 
-### Key Features
-
-- **Six Intercepted Browser Channels**: `fetch`, `XMLHttpRequest` (preserving headers and credentials on URL rewrites), `navigator.sendBeacon` (including async `Blob` keepalive re-dispatch), `HTMLImageElement.src` / `setAttribute` / `new Image()`, `WebSocket.send`, and `HTMLFormElement.submit` / `submit` events — all cleanly restored on `ShadowGate.destroy()`.
-- **Value-Taint Engine & Variant Matching**: Observes sensitive fields without global keylogging; pre-computes normalised, URL/form-encoded, Base64/Base64url, and unsalted SHA-256/SHA-1 variants in memory; indexes them in a single-pass Aho-Corasick automaton with TTL/LRU eviction and volatile per-session WebCrypto HMAC fingerprints.
-- **Deterministic Checksum & Pattern Recognisers**: Verhoeff (Aadhaar), Luhn (payment cards), Mod-36 (GSTIN), PAN, IFSC, UPI vs. Email disambiguation, Indian mobile numbers, DOB, field-name heuristics, and an optional lazy Web Worker NER client (`NerClient`, 300 ms timeout).
-- **Declarative Policy Engine**: First-match-wins URL rules (WHATWG `URL` parser rejecting lookalike subdomains), mandatory catch-all (`*`), per-category overrides, `onUninspectable` and `fail-open`/`fail-closed` error containment, and structural transforms (`allow`, `redact`, `generalise`, `drop`, `block`, `log_only`).
-- **Zero-Secret Audit & Visibility**: Strict Zod `EgressEvent` schema incapable of storing raw values, on-page Egress/Status overlay panel, plain-language Privacy Receipt (`generateReceipt`), `rrweb` masking adapter, and a local dark Security Operations Console (`apps/console`).
-
 ---
 
-## Install & Run the Local Demo (Zero External Services)
-
-Prerequisites: **Node 20+**, **pnpm 9+**
+## Testing & Verification
 
 ```bash
-# 1. Install pinned workspace dependencies
-pnpm install
-
-# 2. Launch the entire local demo stack in one command
-pnpm dev
-```
-
-`pnpm dev` starts all three local components with zero external network calls or API keys:
-
-| Service | URL | Purpose |
-| :--- | :--- | :--- |
-| **CareNow Demo App** | `http://127.0.0.1:3000` | 5-step telehealth booking site with 4 local trackers & `?shadowgate=on\|off` toggle |
-| **ShadowGate Console** | `http://127.0.0.1:3001` | Live dark security console (Command Centre, Live Egress, Taint Explorer, Ledger, Policies, ShadowBench) |
-| **Mock Collector** | `http://127.0.0.1:4400` | Local HTTP + WebSocket collector recording exact delivered bytes (`/__records`) & metadata control plane |
-
-### 6-Step Live Demo Flow
-1. Open CareNow (`http://127.0.0.1:3000/?shadowgate=off`) alongside the Console (`http://127.0.0.1:3001/#/overview`).
-2. Click **Fill sample patient** (Step 1), advance through **Appointment**, click **Fill sample symptoms** (Step 3), and confirm on **Review**.
-3. Observe **What third parties actually received** on the Confirmation page: Analytics, Ad Pixel (SHA-256), `rrweb`, and Sentry all received sensitive data.
-4. Click **Book another consultation**, switch **`ShadowGate: On`** (`?shadowgate=on`), and repeat the same booking.
-5. Inspect the floating **ShadowGate Panel** (click the SHA-256 finding explanation) and the **ShadowGate Console** (`#/egress`, `#/taint`, `#/ledger`) showing redacted payloads and zero raw secret retention.
-6. On CareNow's Confirmation page, view the **Privacy Receipt** and click **Run side-by-side comparison** to prove **OFF vs. ON** behavior directly against the collector.
-
-See [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) for the timed 3-minute walkthrough.
-
----
-
-## Production Build & Verification Commands
-
-```bash
-# Build ESM/IIFE SDK bundle + CareNow & Console apps
+# Build ESM/IIFE SDK bundle + CareNow, Console, and Website apps
 pnpm build
-# Output: packages/shadowgate/dist/shadowgate.iife.js (~126.8 KB raw, ~35 KB gzipped)
 
 # Full verification gate (build, typecheck, lint, unit/property/fixture tests, Chromium E2E, smoke bench)
 pnpm verify
@@ -94,42 +185,52 @@ pnpm verify
 # Firefox Playwright E2E protection check
 pnpm e2e:firefox
 
-# Full ShadowBench matrix (generates bench/results/REPORT.md and docs/COVERAGE.md)
+# Full ShadowBench benchmark (updates bench/results/REPORT.md and docs/COVERAGE.md)
 pnpm bench
 
-# Detector precision/recall evaluation (240 synthetic cases in fixtures/detector.v1.json)
+# Synthetic detector precision/recall evaluation
 pnpm detector:metrics
 ```
 
 ---
 
-## Benchmark Summary (`shadowbench.v1`) & Honest Scope
+## Limitations & Threat Model
 
-All metrics below are generated from [`bench/results/REPORT.md`](bench/results/REPORT.md) by running `pnpm bench` against Playwright Chromium (`133.0.6943.16`), live local mock collectors (`http://127.0.0.1:4400`), 46 deterministic channel × encoding sensitive cases, 120 clean payloads, and 200 in-page `performance.now()` latency samples:
+ShadowGate targets accidental data leakage by semi-trusted third-party scripts loaded **after** ShadowGate. Full boundaries are documented in [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) and [`docs/COVERAGE.md`](docs/COVERAGE.md):
 
-| Configuration | Leakage Rate (Canaries Leaked) | Recall (Leaks Prevented) | Precision | F1 | False-Positive Rate (Clean Set) | Analytics Preserved | Added Latency (p50 / p95) |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **no-protection** | 100.00% (46 / 46) | 0.00% (0 / 46) | 100.00% (0 / 0) | 0.00% | 0.00% (0 / 120) | 100.00% (120 / 120) | 1.5 ms / 1.8 ms |
-| **domain-blocklist** | 89.13% (41 / 46) | 10.87% (5 / 46) | 100.00% (5 / 5) | 19.61% | 0.00% (0 / 120) | 100.00% (120 / 120) | 1.4 ms / 1.7 ms |
-| **raw-regex** | 65.22% (30 / 46) | 34.78% (16 / 46) | 41.03% (16 / 39) | 37.65% | 19.17% (23 / 120) | 80.83% (97 / 120) | 1.3 ms / 1.6 ms |
-| **shadowgate** | 0.00% (0 / 46) | 100.00% (46 / 46) | 100.00% (46 / 46) | 100.00% | 0.00% (0 / 120) | 100.00% (120 / 120) | 1.6 ms / 2 ms |
-
-- **What this benchmark proves**: Within the `shadowbench.v1` matrix (8 channels × 6 encodings across email, phone, Aadhaar, PAN, and health free text), ShadowGate prevents all 46 in-scope leaks with 0/120 false positives on clean analytics, whereas domain blocklists miss non-pixel channels (`10.87%` recall) and raw regexes miss encoded/hashed values (`34.78%` recall) while breaking `19.17%` of clean payloads. On [`fixtures/detector.v1.json`](fixtures/detector.v1.json), deterministic recognisers achieve `100.00%` precision and recall across 240 cases (`pnpm detector:metrics`).
-- **What this benchmark does NOT prove**: It does not claim universal protection across arbitrary websites or unknown obfuscation, nor does it evaluate threats outside ShadowGate's DOM script trust boundary.
+| Out-of-Scope / Unsupported Vector | Reason |
+| :--- | :--- |
+| **Scripts loaded before ShadowGate** | Earlier scripts can cache untouched references to native `fetch`, `XHR`, or `sendBeacon`. |
+| **Malicious page owners & browser extensions** | Site owners and privileged extensions execute outside or above the page SDK trust boundary. |
+| **Unknown salted hashes & keyed HMACs** | Cryptographically irreversible without access to the random salt or secret key. |
+| **WebRTC DataChannels, EventSource (SSE), Service Workers** | Bypass DOM-level synchronous HTTP/WebSocket prototype wrappers. |
+| **Cross-origin iframes, CSS/font fetches, `<a ping>`** | Enforced by browser cross-origin isolation or native rendering pipelines. |
+| **Server-side HTTP 301/302 redirects** | Subsequent server-initiated hops occur outside client-side JS interception. |
 
 ---
 
-## Unsupported Cases & Threat Model Boundaries
+## Repository Layout & Documentation
 
-ShadowGate reduces accidental data leakage by semi-trusted third-party scripts loaded **after** ShadowGate. By design ([`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md), [`docs/COVERAGE.md`](docs/COVERAGE.md)), it does **not** cover:
+| Path | Description |
+| :--- | :--- |
+| [`packages/shadowgate`](packages/shadowgate) | `@shadowgate/sdk` core runtime (ESM + `shadowgate.iife.js`) |
+| [`apps/carenow`](apps/carenow) | 5-step telehealth demo site (`:3000`) with `BroadcastChannel` static fallback |
+| [`apps/console`](apps/console) | Dark Security Operations Console (`:3001`) |
+| [`apps/collector`](apps/collector) | Local HTTP + WebSocket mock collector & SSE control plane (`:4400`) |
+| [`website`](website) | Project landing page and full developer documentation website |
+| [`bench/shadowbench`](bench/shadowbench) | Playwright benchmark harness & `shadowbench.v1` reports |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Subsystem architecture & security decision table |
+| [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) | Trust boundaries, threat actors, and unsupported transports |
+| [`docs/COVERAGE.md`](docs/COVERAGE.md) | Generated channel × encoding matrix & cross-browser notes |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Architecture Decision Records (ADRs) |
+| [`AUDIT.md`](AUDIT.md) | Code audit notes and verification summary |
 
-| Category | Status | Reason / Boundary |
-| :--- | :--- | :--- |
-| **Scripts loaded before ShadowGate / malicious page owners** | **Unsupported** | Code running earlier can cache native `fetch`/`XHR` references; page owners control the entire JS runtime. |
-| **Unknown random-salted hashes & keyed HMACs** | **Unsupported** | Cryptographically irreversible without knowing the salt or secret key. |
-| **WebRTC DataChannels, EventSource/SSE, Service Worker fetches** | **Unsupported** | Operate outside page-level synchronous HTTP/WebSocket interception boundaries. |
-| **Cross-origin iframes, CSS/font asset fetches, `<a ping>`** | **Unsupported** | Governed by browser rendering engine / cross-origin isolation boundaries. |
-| **Server-side HTTP 301/302 redirects & browser extensions** | **Unsupported** | Subsequent server hops and privileged extension contexts occur outside page JS hooks. |
+---
 
-### Static Deployment Mode
-When hosted outside `localhost`/`127.0.0.1` (or with `?collector=broadcast`), CareNow automatically switches to an in-browser `BroadcastChannel('shadowgate-collector')` mock mode so ShadowGate still intercepts traffic and populates the Egress Panel and Privacy Receipt without a backend server.
+## Contributing
+
+Maintained by **Sharan Kumar R**. Contributions focused on detector precision, channel edge cases, documentation, and test coverage are welcome:
+
+1. Fork the repository and install dependencies with `pnpm install`.
+2. Add or update unit/property tests (`vitest`) or Playwright specs (`e2e/`) alongside code changes.
+3. Ensure `pnpm verify` and `pnpm e2e:firefox` pass before opening a pull request.
