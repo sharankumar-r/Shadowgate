@@ -101,20 +101,33 @@ export function observeSensitiveInputs(options: ObserveOptions): () => void {
     return el.id || el.getAttribute('name') || `sg-field-${Math.random().toString(36).slice(2, 8)}`;
   };
 
-  const handleInputEvent = (el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement) => {
+  const captureValue = (el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, sensitiveType: SensitiveType) => {
+    const val = el.value;
+    if (val && val.length >= 4) {
+      options.onCapture(val, sensitiveType, getFieldId(el));
+    }
+  };
+
+  const handleInputEvent = (
+    el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
+    immediate: boolean,
+  ) => {
     const sensitiveType = detectFieldType(el, options.sensitiveFieldSelectors);
     if (!sensitiveType) return;
 
     if (timers.has(el)) {
       clearTimeout(timers.get(el));
+      timers.delete(el);
+    }
+
+    if (immediate) {
+      captureValue(el, sensitiveType);
+      return;
     }
 
     const timer = setTimeout(() => {
       timers.delete(el);
-      const val = el.value;
-      if (val && val.length >= 4) {
-        options.onCapture(val, sensitiveType, getFieldId(el));
-      }
+      captureValue(el, sensitiveType);
     }, debounceMs);
 
     timers.set(el, timer);
@@ -128,7 +141,7 @@ export function observeSensitiveInputs(options: ObserveOptions): () => void {
         target instanceof HTMLTextAreaElement ||
         target instanceof HTMLSelectElement
       ) {
-        handleInputEvent(target);
+        handleInputEvent(target, event.type === 'blur' || event.type === 'change');
       }
     }
   };

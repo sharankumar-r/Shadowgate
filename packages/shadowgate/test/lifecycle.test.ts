@@ -124,4 +124,36 @@ describe('ShadowGate Lifecycle, Duplicate-Init & Complete Restoration', () => {
     expect(navigator.sendBeacon).toBe(originalSendBeacon);
     expect(XMLHttpRequest.prototype.open).toBe(originalXhrOpen);
   });
+
+  it('re-init updates policy mode, selectors, and panel cleanly without leaking old selectors', () => {
+    const prevFetch = window.fetch;
+    window.fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ available: false }))) as any;
+    try {
+      ShadowGate.init({
+        ...baseConfig,
+        mode: 'monitor',
+        panel: true,
+        sensitiveFieldSelectors: ['#old-field'],
+      });
+      expect((ShadowGate.getStatus() as { registeredSelectors: string[] }).registeredSelectors).toEqual([
+        '#old-field',
+      ]);
+
+      ShadowGate.init({
+        ...baseConfig,
+        mode: 'enforce',
+        panel: true,
+        sensitiveFieldSelectors: ['#new-field'],
+      });
+
+      const status = ShadowGate.getStatus() as { mode: string; registeredSelectors: string[] };
+      expect(status.mode).toBe('enforce');
+      expect(status.registeredSelectors).toEqual(['#new-field']);
+      const panel = document.getElementById('shadowgate-panel-root');
+      expect(panel?.textContent).toContain('ENFORCE');
+    } finally {
+      ShadowGate.destroy();
+      window.fetch = prevFetch;
+    }
+  });
 });

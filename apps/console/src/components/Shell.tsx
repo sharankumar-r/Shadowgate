@@ -4,7 +4,7 @@ import { useConsole, type Connection } from '../lib/store.js';
 import { href } from '../lib/router.js';
 import { fmtAgo } from '../lib/format.js';
 import { ACTION_LABEL, TYPE_LABEL, splitDestination, typesOf } from '../lib/derive.js';
-import { collectorBase } from '../lib/api.js';
+import { collectorBase, collectorHost } from '../lib/api.js';
 
 export interface NavItem {
   path: string;
@@ -123,7 +123,7 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
           <span className="topbar-title">{current?.label ?? 'Not found'}</span>
           <span className="topbar-spacer" />
           <span className="badge hide-sm" title={`Collector: ${collectorBase()}`}>
-            <Icon name="cpu" size={11} /> Local · {new URL(collectorBase()).host}
+            <Icon name="cpu" size={11} /> Local · {collectorHost()}
           </span>
           <MonitoringPill />
           <Notifications />

@@ -154,4 +154,34 @@ describe('DOM Sensitive Field Capture & MutationObserver (Phase 3)', () => {
     expect(captures).toHaveLength(1);
     expect(captures[0].value).toBe('Severe persistent fever');
   });
+
+  it('flushes sensitive input immediately on blur so fast form submission does not race debounce', async () => {
+    cleanupObserver = observeSensitiveInputs({
+      onCapture: (value, type, fieldId) => {
+        captures.push({ value, type, fieldId });
+      },
+      debounceMs: 250,
+    });
+
+    const emailInput = document.createElement('input');
+    emailInput.type = 'email';
+    emailInput.id = 'fast-email';
+    document.body.appendChild(emailInput);
+
+    emailInput.value = 'fast.user@example.com';
+    emailInput.dispatchEvent(new Event('input', { bubbles: true }));
+    // Immediate blur before 250ms debounce expires
+    emailInput.dispatchEvent(new Event('blur', { bubbles: true }));
+
+    expect(captures).toHaveLength(1);
+    expect(captures[0]).toEqual({
+      value: 'fast.user@example.com',
+      type: 'EMAIL',
+      fieldId: 'fast-email',
+    });
+
+    // Ensure the cancelled input timer does not duplicate the capture later
+    await new Promise((r) => setTimeout(r, 300));
+    expect(captures).toHaveLength(1);
+  });
 });

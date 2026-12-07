@@ -6,6 +6,13 @@ const STORAGE_KEY = 'sg.console.collector';
 export function collectorBase(): string {
   return localStorage.getItem(STORAGE_KEY) || DEFAULT_COLLECTOR;
 }
+export function collectorHost(): string {
+  try {
+    return new URL(collectorBase()).host;
+  } catch {
+    return collectorBase();
+  }
+}
 export function setCollectorBase(url: string | null): void {
   if (url) localStorage.setItem(STORAGE_KEY, url.replace(/\/+$/, ''));
   else localStorage.removeItem(STORAGE_KEY);

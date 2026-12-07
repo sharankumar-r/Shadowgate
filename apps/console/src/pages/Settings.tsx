@@ -9,7 +9,7 @@ export function Settings() {
   const { connection, events, records, sensors, override, now } = useConsole();
   const [url, setUrl] = useState(collectorBase());
   const [test, setTest] = useState<{ ok: boolean; text: string } | null>(null);
-  const [msg, setMsg] = useState<{ tone: 'info' | 'danger'; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ tone: 'info' | 'success' | 'danger'; text: string } | null>(null);
 
   const testConnection = async () => {
     setTest(null);
@@ -23,7 +23,17 @@ export function Settings() {
   };
 
   const save = () => {
-    setCollectorBase(url === DEFAULT_COLLECTOR ? null : url);
+    const trimmed = url.trim().replace(/\/+$/, '');
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        throw new Error('Collector URL must use http:// or https://');
+      }
+    } catch {
+      setMsg({ tone: 'danger', text: 'Enter a valid http:// or https:// collector URL (for example http://127.0.0.1:4400).' });
+      return;
+    }
+    setCollectorBase(trimmed === DEFAULT_COLLECTOR ? null : trimmed);
     window.location.reload();
   };
 
@@ -31,7 +41,7 @@ export function Settings() {
     setMsg(null);
     try {
       await fn();
-      setMsg({ tone: 'info', text: done });
+      setMsg({ tone: 'success', text: done });
     } catch (err) {
       setMsg({ tone: 'danger', text: (err as Error).message });
     }

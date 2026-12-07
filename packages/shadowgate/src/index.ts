@@ -85,6 +85,7 @@ class ShadowGateInstance {
     this.config = validated.data;
     this.policyEngine = new PolicyEngine(this.config);
 
+    this.registeredSelectors.clear();
     if (this.config.sensitiveFieldSelectors) {
       for (const sel of this.config.sensitiveFieldSelectors) {
         this.registeredSelectors.add(sel);
@@ -291,6 +292,7 @@ class ShadowGateInstance {
 
     if (this.config.panel) {
       this.panel.mount();
+      this.panel.refresh();
     } else {
       this.panel.unmount();
     }
