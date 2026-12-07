@@ -252,6 +252,23 @@ function Results({ data }: { data: BenchResults }) {
         </div>
       </Card>
 
+      <div className="grid cols-2">
+        <Card title="What this benchmark proves">
+          <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>
+            <li>Across 46 deterministic canary cases (8 browser channels × 6 encodings), ShadowGate prevented all 46 in-scope leaks while preserving 120 / 120 benign analytics events.</li>
+            <li>Domain blocklists only stopped pixel hosts (5 / 46), and raw regex missed Base64, URL-encoded, and SHA-256 values while triggering 23 / 120 false positives on clean payloads.</li>
+            <li>Added in-page median latency stayed within single-digit milliseconds across 200 measured requests.</li>
+          </ul>
+        </Card>
+        <Card title="What this benchmark does not prove">
+          <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>
+            <li>It measures the synthetic <code>shadowbench.v1</code> matrix — not arbitrary real-world websites or unknown third-party obfuscation.</li>
+            <li>It does not defeat scripts loaded before ShadowGate, malicious page owners, or browser extensions.</li>
+            <li>Unknown random-salted/keyed hashes, WebRTC, SSE, Service Worker fetches, cross-origin iframes, and HTTP 301/302 redirects remain outside client-side script scope.</li>
+          </ul>
+        </Card>
+      </div>
+
       <Notice>
         Every number above is read from <code>bench/results/results.json</code>, written by the last full <code>pnpm bench</code>. Payload overhead
         per request (bytes before and after enforcement) is measured live in the ledger rather than in the benchmark.

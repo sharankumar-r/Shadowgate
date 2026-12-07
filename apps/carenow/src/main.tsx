@@ -132,6 +132,7 @@ export function App() {
       }
     } else {
       ShadowGate.destroy();
+      setLive({ inspected: 0, cleaned: 0, blocked: 0 });
     }
     replayRef.current?.stop();
     replayRef.current = startReplayRecorder(shadowGateOn);
@@ -156,6 +157,29 @@ export function App() {
   };
 
   const change = (field: keyof ConsultationFormState, value: string) => setForm((prev) => ({ ...prev, [field]: value }));
+
+  const fillSamplePatient = () => {
+    setForm((prev) => ({
+      ...prev,
+      name: 'Ananya Rao',
+      mobile: '+91 9876543210',
+      email: 'ananya.rao.demo@example.com',
+      dob: '15/08/1994',
+      city: 'Bengaluru',
+      aadhaar: '234567890124',
+    }));
+  };
+
+  const fillSampleHealth = () => {
+    setForm((prev) => ({
+      ...prev,
+      symptoms: 'Persistent chest pain and shortness of breath',
+      duration: '1–3 days',
+      allergies: 'Penicillin',
+      medications: 'Metformin 500 mg',
+    }));
+    setConsent(true);
+  };
 
   const fireVendors = async (f: ConsultationFormState) => {
     await Promise.allSettled([trackAnalyticsFormSubmit(f), fireAdPixelStub(f.email, f.mobile)]);
@@ -183,7 +207,10 @@ export function App() {
     }
     setBookingId(id);
 
-    // 2. Third-party vendors capture what they can, as they would on a real site
+    // 2. Ensure all multi-step form fields are tainted before third-party vendors fire
+    if (shadowGateOn) {
+      await taintForm(form);
+    }
     await fireVendors(form);
     await replayRef.current?.flush();
 
@@ -260,6 +287,9 @@ export function App() {
     setEvidence(null);
     setComparison({ state: 'idle' });
     setStep(0);
+    if (!shadowGateOn) {
+      setLive({ inspected: 0, cleaned: 0, blocked: 0 });
+    }
   };
 
   const doc = doctorFor(form.specialty);
@@ -309,9 +339,9 @@ export function App() {
       <main className={`cn-main ${step === 4 ? 'wide' : ''}`}>
         <div ref={headingRef}>
           <Stepper current={step} />
-          {step === 0 && <PatientStep form={form} onChange={change} onNext={() => setStep(1)} />}
+          {step === 0 && <PatientStep form={form} onChange={change} onNext={() => setStep(1)} onFillSample={fillSamplePatient} />}
           {step === 1 && <AppointmentStep form={form} onChange={change} onNext={() => setStep(2)} onBack={() => setStep(0)} />}
-          {step === 2 && <HealthStep form={form} onChange={change} onNext={() => setStep(3)} onBack={() => setStep(1)} consent={consent} setConsent={setConsent} />}
+          {step === 2 && <HealthStep form={form} onChange={change} onNext={() => setStep(3)} onBack={() => setStep(1)} consent={consent} setConsent={setConsent} onFillSample={fillSampleHealth} />}
           {step === 3 && <ReviewStep form={form} onEdit={setStep} onConfirm={() => void confirmBooking()} busy={busy} protectedOn={shadowGateOn} />}
           {step === 4 && (
             <Confirmation
@@ -361,8 +391,8 @@ export function App() {
                 </h2>
                 <p style={{ fontSize: 13, color: 'var(--cn-ink-2)', margin: '4px 0 0' }}>
                   {shadowGateOn
-                    ? 'ShadowGate checks every request this page sends to third parties.'
-                    : 'Requests from third-party scripts on this page are not being checked.'}
+                    ? 'ShadowGate checks every request before it leaves the page across 4 active scripts (Analytics, Ad Pixel, Replay, Error Monitor).'
+                    : 'Unprotected: 4 third-party scripts (Analytics, Ad Pixel, Replay, Error Monitor) receive your form inputs unredacted.'}
                 </p>
                 <div className="cn-stat-row">
                   <div className="cn-stat">

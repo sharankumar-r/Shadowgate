@@ -76,13 +76,31 @@ function StepShell({ eyebrow, title, lead, children }: { eyebrow: string; title:
   );
 }
 
-export function PatientStep({ form, onChange, onNext }: { form: ConsultationFormState; onChange: Change; onNext: () => void }) {
+export function PatientStep({
+  form,
+  onChange,
+  onNext,
+  onFillSample,
+}: {
+  form: ConsultationFormState;
+  onChange: Change;
+  onNext: () => void;
+  onFillSample?: () => void;
+}) {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     onNext();
   };
   return (
     <StepShell eyebrow="Step 1 of 5" title="Patient details" lead="Who is the consultation for? Use synthetic test details only. This is a demonstration site.">
+      {onFillSample && (
+        <div className="row" style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <button type="button" className="cn-btn cn-btn-secondary" style={{ padding: '7px 12px', fontSize: 13 }} onClick={onFillSample}>
+            Fill sample patient
+          </button>
+          <span className="cn-hint">Populates synthetic test data only — never real personal data.</span>
+        </div>
+      )}
       <form className="cn-form" onSubmit={submit}>
         <Field id="cn-name" label="Full name" sensitive>
           <input id="cn-name" name="fullname" className="cn-input" autoComplete="name" required value={form.name} onChange={(e) => onChange('name', e.target.value)} placeholder="e.g. Ananya Rao" />
@@ -192,6 +210,7 @@ export function HealthStep({
   onBack,
   consent,
   setConsent,
+  onFillSample,
 }: {
   form: ConsultationFormState;
   onChange: Change;
@@ -199,6 +218,7 @@ export function HealthStep({
   onBack: () => void;
   consent: boolean;
   setConsent: (v: boolean) => void;
+  onFillSample?: () => void;
 }) {
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -206,6 +226,14 @@ export function HealthStep({
   };
   return (
     <StepShell eyebrow="Step 3 of 5" title="Health information" lead="Tell the doctor what's going on. This is health data, among the most sensitive information a site can collect.">
+      {onFillSample && (
+        <div className="row" style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <button type="button" className="cn-btn cn-btn-secondary" style={{ padding: '7px 12px', fontSize: 13 }} onClick={onFillSample}>
+            Fill sample symptoms
+          </button>
+          <span className="cn-hint">Loads synthetic symptoms, medications, and consent for quick demo runs.</span>
+        </div>
+      )}
       <form className="cn-form" onSubmit={submit}>
         <Field id="cn-symptoms" label="Symptoms" sensitive hint="Describe what you're experiencing in your own words.">
           <textarea id="cn-symptoms" name="symptoms" className="cn-input" required rows={4} value={form.symptoms} onChange={(e) => onChange('symptoms', e.target.value)} placeholder="e.g. Persistent chest pain and shortness of breath" aria-describedby="cn-symptoms-hint" />

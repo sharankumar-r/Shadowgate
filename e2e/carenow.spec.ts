@@ -252,4 +252,26 @@ test.describe('CareNow 5-step telehealth demo, panel, receipt, evidence & access
     await page.reload();
     await expect(page.getByRole('button', { name: /shadowgate:\s*off/i })).toBeVisible();
   });
+
+  test('hackathon quick-fill demo buttons complete the 5-step flow cleanly with zero leaks when ShadowGate is ON', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/?shadowgate=on');
+    await page.getByRole('button', { name: /fill sample patient/i }).click();
+    await page.getByRole('button', { name: /continue to appointment/i }).click();
+    await page.getByRole('button', { name: /continue to health/i }).click();
+    await page.getByRole('button', { name: /fill sample symptoms/i }).click();
+    await page.getByRole('button', { name: /review booking/i }).click();
+    await page.getByRole('button', { name: /confirm booking/i }).click();
+
+    await expect(page.getByRole('heading', { name: /booking confirmed/i })).toBeVisible();
+    await expect(page.getByText(/no personal data leaked/i)).toBeVisible({ timeout: 5000 });
+
+    const recordsRes = await request.get(`${COLLECTOR_URL}/__records`);
+    const serialized = JSON.stringify(await recordsRes.json());
+    expect(serialized).not.toContain('ananya.rao.demo@example.com');
+    expect(serialized.toLowerCase()).not.toContain(EMAIL_SHA256);
+    expect(serialized).not.toContain('Persistent chest pain and shortness of breath');
+  });
 });

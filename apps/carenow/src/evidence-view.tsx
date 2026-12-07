@@ -62,7 +62,16 @@ export function ComparisonView({ off, on, pageViews }: { off: VendorEvidence[]; 
   const a = leakTotals(off);
   const b = leakTotals(on);
   return (
-    <div className="cn-compare" data-testid="comparison">
+    <>
+      <div className={`cn-banner ${b.leaks === 0 && a.leaks > 0 ? 'ok' : 'bad'}`} role="status" style={{ marginTop: 16 }}>
+        <span>
+          <strong>
+            Same booking, same 4 third-party scripts: {a.leaks} personal-data leak{a.leaks === 1 ? '' : 's'} without ShadowGate → {b.leaks} with ShadowGate
+          </strong>{' '}
+          ({pageViews.on} clean analytics event{pageViews.on === 1 ? '' : 's'} still delivered).
+        </span>
+      </div>
+      <div className="cn-compare" data-testid="comparison">
       <section className="cn-compare-col off" aria-labelledby="cmp-off">
         <h3 id="cmp-off">
           <span className="cn-pill bad">OFF</span> Without ShadowGate
@@ -94,5 +103,6 @@ export function ComparisonView({ off, on, pageViews }: { off: VendorEvidence[]; 
         ))}
       </section>
     </div>
+    </>
   );
 }
